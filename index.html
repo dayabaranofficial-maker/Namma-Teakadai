@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Bakery POS</title>
+<meta name="description" content="Simple offline bakery sales and inventory system" />
+<meta name="theme-color" content="#3D2417" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ TOAST ============ -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ APP HEADER ============ -->
+<header class="app-header">
+  <div class="header-row">
+    <div class="header-brand">
+      <span class="header-eyebrow" id="headerGreeting">Good morning</span>
+      <h1 id="headerBakeryName">My Bakery</h1>
+    </div>
+    <button class="icon-btn header-manage-btn" id="btnManageProducts" title="Manage products" aria-label="Manage products">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 21v-4.6L16.6 3.8a2 2 0 0 1 2.8 0l0.8 0.8a2 2 0 0 1 0 2.8L7.6 20.2 4 21z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ============ MAIN VIEWS ============ -->
+<main id="mainContent">
+
+  <!-- ---------- SALES ---------- -->
+  <section id="view-sales" class="view active">
+    <div class="category-scroller" id="categoryScroller"></div>
+    <div class="product-grid" id="productGrid"></div>
+    <div class="empty-state" id="salesEmptyState" hidden>
+      <p class="empty-title">No products yet</p>
+      <p class="empty-body">Add your first product to start selling.</p>
+      <button class="btn btn-primary" id="btnEmptyAddProduct">+ Add first product</button>
+    </div>
+  </section>
+
+  <!-- ---------- PRODUCTS (management) ---------- -->
+  <section id="view-products" class="view">
+    <div class="section-header">
+      <h2>Products</h2>
+      <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Add product</button>
+    </div>
+    <div class="product-manage-list" id="productManageList"></div>
+  </section>
+
+  <!-- ---------- CART ---------- -->
+  <section id="view-cart" class="view">
+    <div class="section-header"><h2>Cart</h2></div>
+    <div id="cartList" class="cart-list"></div>
+    <div class="empty-state" id="cartEmptyState" hidden>
+      <p class="empty-title">Your cart is empty</p>
+      <p class="empty-body">Go to Sales and tap products to add them here.</p>
+      <button class="btn btn-primary" id="btnCartGoSales">Go to Sales</button>
+    </div>
+    <div class="cart-summary" id="cartSummary" hidden>
+      <div class="cart-total-row">
+        <span>Total</span>
+        <span id="cartTotal">Rs. 0</span>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btnProceedPayment">Proceed to payment</button>
+    </div>
+  </section>
+
+  <!-- ---------- PAYMENT ---------- -->
+  <section id="view-payment" class="view">
+    <div class="payment-card">
+      <p class="payment-label">Total to collect</p>
+      <p class="payment-amount" id="paymentAmount">Rs. 0</p>
+
+      <div class="qr-box" id="qrBox">
+        <img id="qrImage" alt="Owner payment QR code" hidden />
+        <p id="qrPlaceholder" class="qr-placeholder">No QR code set.<br>Add one in Settings.</p>
+      </div>
+
+      <p class="payment-instruction">Please scan the QR code to make payment.</p>
+      <p class="payment-note">This app cannot verify payment automatically. Confirm only after you have received the money.</p>
+
+      <button class="btn btn-primary btn-block btn-lg" id="btnPaymentReceived">✓ Payment received</button>
+      <button class="btn btn-ghost btn-block" id="btnPaymentCancel">Cancel sale</button>
+    </div>
+  </section>
+
+  <!-- ---------- RECEIPT ---------- -->
+  <section id="view-receipt" class="view">
+    <div class="receipt-wrap">
+      <div class="receipt-paper" id="receiptPaper">
+        <!-- filled by JS -->
+      </div>
+      <div class="receipt-actions">
+        <button class="btn btn-secondary btn-block" id="btnDownloadReceipt">Download receipt</button>
+        <button class="btn btn-primary btn-block btn-lg" id="btnNewSale">+ New sale</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- DASHBOARD ---------- -->
+  <section id="view-dashboard" class="view">
+    <div class="section-header"><h2>Today</h2></div>
+    <div class="stat-grid">
+      <div class="stat-card stat-accent">
+        <span class="stat-label">Today's revenue</span>
+        <span class="stat-value" id="statRevenue">Rs. 0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Orders</span>
+        <span class="stat-value" id="statOrders">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Items sold</span>
+        <span class="stat-value" id="statItems">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Best seller</span>
+        <span class="stat-value stat-value-sm" id="statBestSeller">—</span>
+      </div>
+    </div>
+    <div class="section-header"><h2>Low stock</h2></div>
+    <div id="lowStockList" class="low-stock-list"></div>
+  </section>
+
+  <!-- ---------- REPORTS ---------- -->
+  <section id="view-reports" class="view">
+    <div class="tab-strip" id="reportTabs">
+      <button class="tab-btn active" data-report="daily">Daily</button>
+      <button class="tab-btn" data-report="weekly">Weekly</button>
+      <button class="tab-btn" data-report="monthly">Monthly</button>
+      <button class="tab-btn" data-report="history">History</button>
+    </div>
+    <div id="reportContent"></div>
+  </section>
+
+  <!-- ---------- SETTINGS ---------- -->
+  <section id="view-settings" class="view">
+    <div class="section-header"><h2>Settings</h2></div>
+
+    <div class="settings-card">
+      <label class="field-label" for="settingBakeryName">Bakery name</label>
+      <input type="text" id="settingBakeryName" class="text-input" maxlength="60" />
+
+      <label class="field-label" for="settingCurrency">Currency label</label>
+      <input type="text" id="settingCurrency" class="text-input" maxlength="10" placeholder="Rs." />
+
+      <label class="field-label" for="settingLowStock">Low stock threshold</label>
+      <input type="number" id="settingLowStock" class="text-input" min="0" step="1" />
+
+      <label class="field-label">Owner QR code</label>
+      <div class="qr-settings-row">
+        <img id="settingQrPreview" class="qr-settings-preview" alt="QR preview" hidden />
+        <div class="qr-settings-actions">
+          <input type="file" id="qrFileInput" accept="image/*" hidden />
+          <button class="btn btn-secondary btn-sm" id="btnUploadQr">Upload QR image</button>
+          <button class="btn btn-ghost btn-sm" id="btnRemoveQr">Remove</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btnSaveSettings">Save settings</button>
+    </div>
+
+    <p class="data-safety-note">
+      Your bakery data is stored on this device/browser. Clearing browser data, changing devices, or losing the device may result in data loss. Please export a backup regularly.
+    </p>
+
+    <div class="section-header"><h2>Data management</h2></div>
+    <div class="settings-card">
+      <p class="settings-card-desc">Export a backup file you can keep safe, or restore from one later.</p>
+      <button class="btn btn-secondary btn-block" id="btnExportData">⬇ Export all data</button>
+      <input type="file" id="importFileInput" accept="application/json" hidden />
+      <button class="btn btn-secondary btn-block" id="btnImportData">⬆ Import data</button>
+    </div>
+
+    <div class="danger-zone">
+      <p class="danger-title">Danger zone</p>
+      <p class="danger-desc">This permanently deletes all products, sales and inventory data on this device. Make a backup first.</p>
+      <button class="btn btn-danger btn-block" id="btnEraseData">Erase all data</button>
+    </div>
+
+    <p class="app-version">Bakery POS · Version 1.0 · Works offline</p>
+  </section>
+
+</main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" data-view="sales" aria-label="Sales">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4 10l1.5-5h13L20 10M4 10h16M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M9 14a2 2 0 1 0 4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Sales</span>
+  </button>
+  <button class="nav-btn" data-view="cart" aria-label="Cart">
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L20.5 8H6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Cart</span>
+    <span class="nav-badge" id="cartBadge" hidden>0</span>
+  </button>
+  <button class="nav-btn" data-view="dashboard" aria-label="Dashboard">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M12 19V5M20 19v-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <span>Today</span>
+  </button>
+  <button class="nav-btn" data-view="reports" aria-label="Reports">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4 4v16h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15l3.5-4L13 14l4.5-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Reports</span>
+  </button>
+  <button class="nav-btn" data-view="settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M17.7 6.3l-1.6 1.6M7.9 16.1l-1.6 1.6M17.7 17.7l-1.6-1.6M7.9 7.9L6.3 6.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- ============ PRODUCT FORM MODAL ============ -->
+<div class="modal-overlay" id="productModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 id="productModalTitle">Add product</h3>
+      <button class="icon-btn" id="btnCloseProductModal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field-label" for="pfName">Product name</label>
+      <input type="text" id="pfName" class="text-input" maxlength="40" placeholder="e.g. Old Bread" />
+
+      <label class="field-label" for="pfCategory">Category</label>
+      <select id="pfCategory" class="text-input"></select>
+
+      <label class="field-label" for="pfPrice">Price (Rs.)</label>
+      <input type="number" id="pfPrice" class="text-input" min="0" step="1" placeholder="0" />
+
+      <label class="field-label" for="pfStock">Stock</label>
+      <input type="number" id="pfStock" class="text-input" min="0" step="1" placeholder="0" />
+
+      <label class="field-label">Product image</label>
+      <div class="image-upload-row">
+        <img id="pfImagePreview" class="image-preview" alt="Product preview" hidden />
+        <div class="image-placeholder" id="pfImagePlaceholder">No image</div>
+        <input type="file" id="pfImageInput" accept="image/*" hidden />
+        <button class="btn btn-secondary btn-sm" id="btnPfUploadImage">Upload image</button>
+      </div>
+
+      <p class="field-error" id="productFormError" hidden></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-outline" id="btnDeleteProduct" hidden>Delete</button>
+      <button class="btn btn-primary btn-block" id="btnSaveProduct">Save product</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ QUANTITY / GENERIC CONFIRM MODAL ============ -->
+<div class="modal-overlay" id="confirmModalOverlay">
+  <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-body" id="confirmModalBody"></div>
+  </div>
+</div>
+
+<!-- ============ ERASE DATA MODAL ============ -->
+<div class="modal-overlay" id="eraseModalOverlay">
+  <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-header"><h3>⚠ Erase all data</h3></div>
+    <div class="modal-body">
+      <p class="danger-warning-text">
+        This will permanently delete all bakery products, sales, transactions and inventory data from this device.
+        <br><br>
+        This action cannot be undone unless you have a backup.
+      </p>
+      <label class="field-label">Type <strong>DELETE</strong> to confirm</label>
+      <input type="text" id="eraseConfirmInput" class="text-input" autocomplete="off" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-block" id="btnEraseCancel">Cancel</button>
+      <button class="btn btn-danger btn-block" id="btnEraseConfirm" disabled>Erase everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TRANSACTION DETAIL MODAL ============ -->
+<div class="modal-overlay" id="txnModalOverlay">
+  <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-header">
+      <h3>Transaction</h3>
+      <button class="icon-btn" id="btnCloseTxnModal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="txnModalBody"></div>
+  </div>
+</div>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
